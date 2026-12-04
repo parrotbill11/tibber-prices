@@ -11,7 +11,7 @@
 /* VOICE: plain, useful, a household notice. IDEA: a tariff board by the meter cupboard.
    PICTURE: today's price bars with tomorrow drawn over them as a line. COLOUR: white/ink, teal today, orange tomorrow, vermilion dear.
    TYPE: Archivo + Archivo Narrow for figures. LAYOUT: price now, today vs tomorrow, best times, the year. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1413);--ink:light-dark(#151a19,#eef2f0);--mute:light-dark(#5d6865,#9aa7a3);--line:light-dark(#e3e8e6,#26302e);--card:light-dark(#f4f7f6,#172020);--today:light-dark(#0e8a7a,#35c2ad);--tmr:light-dark(#e07a00,#ffab3d);--mid:light-dark(#b9c3c0,#4a5754);--dear:light-dark(#e2492b,#ff6a4a);--now:light-dark(#151a19,#ffffff)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1413);--ink:light-dark(#151a19,#eef2f0);--mute:light-dark(#5d6865,#9aa7a3);--line:light-dark(#e3e8e6,#26302e);--card:light-dark(#f4f7f6,#172020);--today:light-dark(#0e8a7a,#35c2ad);--tmr:light-dark(#e07a00,#ffab3d);--mid:light-dark(#b9c3c0,#4a5754);--dear:light-dark(#e2492b,#ff6a4a);--now:light-dark(#151a19,#ffffff);--win:light-dark(#2f5f9e,#7aa7e6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -96,7 +96,7 @@ h1,h2{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:22px;font-weight:8
 .mo{position:relative}
 .mo .rng{position:absolute;left:50%;width:2px;margin-left:-1px;background:var(--mute);opacity:.55}
 .mo .bar{position:absolute;left:12%;right:12%;bottom:0;border-radius:3px 3px 0 0;background:var(--mid)}
-.mo.sum .bar{background:var(--today)}
+.mo.win .bar{background:var(--win)}
 .mo.cur .bar{background:var(--dear)}
 .mo.part .bar{opacity:.45}
 .mo .v{position:absolute;left:-10px;right:-10px;text-align:center;font-size:12px;color:var(--mute);white-space:nowrap}
@@ -116,7 +116,7 @@ h1,h2{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:22px;font-weight:8
   <div class="scroll" id="yrwrap"><div class="yr" id="yr"></div>
   <div class="yax num" id="yax"></div></div>
   <div class="legend">
-    <span style="--c:var(--today)">Summer months</span>
+    <span style="--c:var(--win)">Winter months (Dec–Feb)</span>
     <span style="--c:var(--mid)">Other months</span>
     <span style="--c:var(--dear)">This month so far</span>
     <span style="--c:color-mix(in srgb,var(--mid) 45%,transparent)">Month with only part of its data</span>
@@ -322,7 +322,7 @@ function renderYear(){
   const pct = v => (Math.max(v,0) / top * 100).toFixed(2);
   const ref = (v, c, txt, side) => '<div class="yref" style="--c:' + c + ';bottom:' + pct(v) + '%"><span class="num" style="' + side + ':0">' + txt + ' ' + eur(v) + '</span></div>';
   yr.innerHTML = months.map(m => {
-    const cls = "mo" + (m.m === cur ? " cur" : isSummer(m) ? " sum" : "") + (!full(m) && m.m !== cur ? " part" : "");
+    const cls = "mo" + (m.m === cur ? " cur" : ["12","01","02"].includes(m.m.slice(5,7)) ? " win" : "") + (!full(m) && m.m !== cur ? " part" : "");
     return '<div class="' + cls + '" title="' + monName(m.m) + ': avg ' + eur(m.avg) + '">'
       + '<div class="bar" style="height:' + pct(m.avg) + '%"></div>'
       + '<div class="rng" style="bottom:' + pct(m.p10) + '%;height:' + (pct(m.p90) - pct(m.p10)).toFixed(2) + '%"></div>'
