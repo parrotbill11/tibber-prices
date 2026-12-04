@@ -85,9 +85,9 @@ h1,h2{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:22px;font-weight:8
 
 <style>
 .lvl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 8px}
-.lvl>div{border:1px solid var(--line);border-radius:12px;padding:16px 18px;border-top:5px solid var(--c)}
+.lvl>div{border:1px solid var(--line);border-radius:12px;padding:16px 18px}
 .lvl b{display:block;font-size:15px;color:var(--mute);font-weight:600}
-.lvl .word{font-size:clamp(26px,3.6vw,34px);font-weight:800;line-height:1.15;margin:4px 0}
+.lvl .word{font-size:clamp(26px,3.6vw,34px);font-weight:800;line-height:1.15;margin:4px 0;color:var(--c)}
 .lvl .ctx{font-size:15px;color:var(--mute)}
 .meter{position:relative;height:10px;border-radius:5px;margin:12px 0 4px;background:linear-gradient(90deg,var(--today),var(--mid) 50%,var(--dear))}
 .meter i{position:absolute;top:-5px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
@@ -102,7 +102,7 @@ h1,h2{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:22px;font-weight:8
 @media(max-width:600px){.lvl{grid-template-columns:1fr}}
 </style>
 <section class="band" aria-labelledby="d30H" id="d30sec" hidden>
-  <h2 id="d30H">Low or high for the time of year?</h2>
+  <h2 id="d30H">Low or high compared with the past 30 days?</h2>
   <p class="sub" id="d30Sub"></p>
   <div class="lvl" id="lvl"></div>
   <h2 style="font-size:18px;margin-top:22px">Daily average, past 30 days</h2>
@@ -375,7 +375,7 @@ function render30(){
   const avgs = ds.map(d => d.avg), mean = avgOf(avgs);
   const sorted = avgs.slice().sort((a,b) => a-b);
   const rank = v => avgs.filter(a => a < v).length;
-  const word = r => { const f = r / ds.length; return f < 0.2 ? ["Low", "var(--today)"] : f < 0.4 ? ["Fairly low", "var(--today)"] : f < 0.6 ? ["Average", "var(--mid)"] : f < 0.8 ? ["Fairly high", "var(--dear)"] : ["High", "var(--dear)"]; };
+  const word = r => { const f = r / ds.length; return f < 0.2 ? ["Low", "var(--today)"] : f < 0.4 ? ["Fairly low", "var(--today)"] : f < 0.6 ? ["Average", "var(--ink)"] : f < 0.8 ? ["Fairly high", "var(--dear)"] : ["High", "var(--dear)"]; };
   $("d30Sub").textContent = "Each day's average price against the daily averages of the past " + ds.length + " days, which ran from " + eur(sorted[0]) + " to " + eur(sorted[sorted.length-1]) + " (average " + eur(mean) + ").";
   const tile = (name, list) => {
     const a = avgOf(list.map(x => x.p)), r = rank(a), [w, c] = word(r);
@@ -393,8 +393,7 @@ function render30(){
   const top = Math.max(...cols.map(c => c.max)) * 1.05, pct = v => (Math.max(v,0) / top * 100).toFixed(2);
   const box = $("d30"); box.style.gridTemplateColumns = "repeat(" + cols.length + ",minmax(0,1fr))";
   box.innerHTML = cols.map(c => {
-    const wd = new Date(c.lab + "T12:00:00").getDay(), wk = wd === 0 || wd === 6;
-    return '<div class="dy ' + c.k + (wk && !c.k ? " wk" : "") + '" title="' + c.lab + ': avg ' + eur(c.avg) + ', ' + eur(c.min) + '–' + eur(c.max) + '">'
+    return '<div class="dy ' + c.k + '" title="' + c.lab + ': avg ' + eur(c.avg) + ', ' + eur(c.min) + '–' + eur(c.max) + '">'
       + '<div class="bar" style="height:' + pct(c.avg) + '%"></div>'
       + '<div class="rng" style="bottom:' + pct(c.min) + '%;height:' + (pct(c.max) - pct(c.min)).toFixed(2) + '%"></div></div>';
   }).join("") + '<div class="yref" style="--c:var(--ink);bottom:' + pct(mean) + '%"><span class="num" style="left:0">30-day avg ' + eur(mean) + '</span></div>';
