@@ -176,8 +176,22 @@ def update_history(token, days=1100, page=744):
             "p90": round(v[int(0.9 * (len(v) - 1))], 5),
             "n": len(v),
         }
+    by_day = {}
+    for n in nodes:
+        if n.get("total") is not None:
+            by_day.setdefault(n["startsAt"][:10], []).append(n["total"])
+    today = ams_today()
+    recent = [d for d in sorted(by_day) if d < today and len(by_day[d]) >= 23][-30:]
+    day_stats = [{
+        "d": d,
+        "avg": round(sum(by_day[d]) / len(by_day[d]), 5),
+        "min": round(min(by_day[d]), 5),
+        "max": round(max(by_day[d]), 5),
+    } for d in recent]
+
     out = {"fetched": ams_today(), "unit": "EUR/kWh, hourly all-in prices",
-           "months": sorted(months.values(), key=lambda x: x["m"])}
+           "months": sorted(months.values(), key=lambda x: x["m"]),
+           "days": day_stats}
     with open(HIST, "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
     print(f"Wrote history for {len(out['months'])} months.")

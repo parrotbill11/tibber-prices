@@ -84,6 +84,40 @@ h1,h2{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:22px;font-weight:8
 </section>
 
 <style>
+.lvl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 8px}
+.lvl>div{border:1px solid var(--line);border-radius:12px;padding:16px 18px;border-top:5px solid var(--c)}
+.lvl b{display:block;font-size:15px;color:var(--mute);font-weight:600}
+.lvl .word{font-size:clamp(26px,3.6vw,34px);font-weight:800;line-height:1.15;margin:4px 0}
+.lvl .ctx{font-size:15px;color:var(--mute)}
+.meter{position:relative;height:10px;border-radius:5px;margin:12px 0 4px;background:linear-gradient(90deg,var(--today),var(--mid) 50%,var(--dear))}
+.meter i{position:absolute;top:-5px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
+.mscale{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.d30{position:relative;height:clamp(180px,26vw,230px);display:grid;gap:clamp(2px,.5vw,5px);border-bottom:1px solid var(--line);margin-top:26px}
+.dy{position:relative}
+.dy .bar{position:absolute;left:10%;right:10%;bottom:0;border-radius:2px 2px 0 0;background:var(--mid)}
+.dy .rng{position:absolute;left:50%;width:2px;margin-left:-1px;background:var(--mute);opacity:.5}
+.dy.t .bar{background:var(--today)}.dy.m .bar{background:var(--tmr)}
+.dy.wk .bar{opacity:.7}
+.d30ax{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:6px}
+@media(max-width:600px){.lvl{grid-template-columns:1fr}}
+</style>
+<section class="band" aria-labelledby="d30H" id="d30sec" hidden>
+  <h2 id="d30H">Low or high for the time of year?</h2>
+  <p class="sub" id="d30Sub"></p>
+  <div class="lvl" id="lvl"></div>
+  <h2 style="font-size:18px;margin-top:22px">Daily average, past 30 days</h2>
+  <div class="d30" id="d30"></div>
+  <div class="d30ax num" id="d30ax"></div>
+  <div class="legend">
+    <span style="--c:var(--mid)">Past days</span>
+    <span style="--c:var(--today)">Today</span>
+    <span style="--c:var(--tmr)">Tomorrow</span>
+    <span style="--c:var(--mute)">Thin line: that day's lowest to highest price</span>
+    <span class="ln" style="--c:var(--ink)">30-day average</span>
+  </div>
+</section>
+
+<style>
 .cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 10px}
 .cmp>div{border:1px solid var(--line);border-radius:12px;padding:16px 18px}
 .cmp b{display:block;font-size:15px;color:var(--mute);font-weight:600}
@@ -116,7 +150,7 @@ h1,h2{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:22px;font-weight:8
   <div class="scroll" id="yrwrap"><div class="yr" id="yr"></div>
   <div class="yax num" id="yax"></div></div>
   <div class="legend">
-    <span style="--c:var(--win)">Winter months (Dec–Feb)</span>
+    <span style="--c:var(--win)">Winter months (Nov–Feb)</span>
     <span style="--c:var(--mid)">Other months</span>
     <span style="--c:var(--dear)">This month so far</span>
     <span style="--c:color-mix(in srgb,var(--mid) 45%,transparent)">Month with only part of its data</span>
@@ -322,7 +356,7 @@ function renderYear(){
   const pct = v => (Math.max(v,0) / top * 100).toFixed(2);
   const ref = (v, c, txt, side) => '<div class="yref" style="--c:' + c + ';bottom:' + pct(v) + '%"><span class="num" style="' + side + ':0">' + txt + ' ' + eur(v) + '</span></div>';
   yr.innerHTML = months.map(m => {
-    const cls = "mo" + (m.m === cur ? " cur" : ["12","01","02"].includes(m.m.slice(5,7)) ? " win" : "") + (!full(m) && m.m !== cur ? " part" : "");
+    const cls = "mo" + (m.m === cur ? " cur" : ["11","12","01","02"].includes(m.m.slice(5,7)) ? " win" : "") + (!full(m) && m.m !== cur ? " part" : "");
     return '<div class="' + cls + '" title="' + monName(m.m) + ': avg ' + eur(m.avg) + '">'
       + '<div class="bar" style="height:' + pct(m.avg) + '%"></div>'
       + '<div class="rng" style="bottom:' + pct(m.p10) + '%;height:' + (pct(m.p90) - pct(m.p10)).toFixed(2) + '%"></div>'
@@ -333,9 +367,44 @@ function renderYear(){
   $("ytbl").innerHTML = months.slice().reverse().map(m => "<tr><td>" + monName(m.m) + (m.m === cur ? " (so far)" : !full(m) ? " (partial)" : "") + "</td><td>" + eur(m.avg) + "</td><td>" + eur(m.p10) + "–" + eur(m.p90) + "</td><td>" + eur(m.min) + "</td><td>" + eur(m.max) + "</td></tr>").join("");
 }
 
+
+function render30(){
+  const ds = (hist && hist.days) || [];
+  if (ds.length < 7 || !T.length) return;
+  $("d30sec").hidden = false;
+  const avgs = ds.map(d => d.avg), mean = avgOf(avgs);
+  const sorted = avgs.slice().sort((a,b) => a-b);
+  const rank = v => avgs.filter(a => a < v).length;
+  const word = r => { const f = r / ds.length; return f < 0.2 ? ["Low", "var(--today)"] : f < 0.4 ? ["Fairly low", "var(--today)"] : f < 0.6 ? ["Average", "var(--mid)"] : f < 0.8 ? ["Fairly high", "var(--dear)"] : ["High", "var(--dear)"]; };
+  $("d30Sub").textContent = "Each day's average price against the daily averages of the past " + ds.length + " days, which ran from " + eur(sorted[0]) + " to " + eur(sorted[sorted.length-1]) + " (average " + eur(mean) + ").";
+  const tile = (name, list) => {
+    const a = avgOf(list.map(x => x.p)), r = rank(a), [w, c] = word(r);
+    const pos = Math.min(Math.max((a - sorted[0]) / ((sorted[sorted.length-1] - sorted[0]) || 1), 0), 1) * 100;
+    const diff = (a - mean) / mean * 100;
+    return '<div style="--c:' + c + '"><b>' + name + ' · avg <span class="num">' + eur(a) + '</span></b><div class="word">' + w + '</div>'
+      + '<div class="ctx">Cheaper than ' + (ds.length - r) + ' of the past ' + ds.length + ' days · ' + (diff >= 0 ? "+" : "−") + Math.abs(diff).toFixed(0) + '% vs the 30-day average</div>'
+      + '<div class="meter"><i style="left:' + pos.toFixed(1) + '%"></i></div><div class="mscale num"><span>Cheapest day ' + eur(sorted[0]) + '</span><span>Dearest ' + eur(sorted[sorted.length-1]) + '</span></div></div>';
+  };
+  $("lvl").innerHTML = tile("Today", T) + (M.length ? tile("Tomorrow", M) : '<div style="--c:var(--line)"><b>Tomorrow</b><div class="word">Not out yet</div><div class="ctx">Prices for tomorrow appear after about 14:00.</div></div>');
+  const cols = ds.map(d => ({lab: d.d, avg: d.avg, min: d.min, max: d.max, k: ""}));
+  const st = (list, k, lab) => { const p = list.map(x => x.p); return {lab, avg: avgOf(p), min: Math.min(...p), max: Math.max(...p), k}; };
+  cols.push(st(T, "t", ymd(new Date())));
+  if (M.length) cols.push(st(M, "m", ymd(new Date(Date.now() + 864e5))));
+  const top = Math.max(...cols.map(c => c.max)) * 1.05, pct = v => (Math.max(v,0) / top * 100).toFixed(2);
+  const box = $("d30"); box.style.gridTemplateColumns = "repeat(" + cols.length + ",minmax(0,1fr))";
+  box.innerHTML = cols.map(c => {
+    const wd = new Date(c.lab + "T12:00:00").getDay(), wk = wd === 0 || wd === 6;
+    return '<div class="dy ' + c.k + (wk && !c.k ? " wk" : "") + '" title="' + c.lab + ': avg ' + eur(c.avg) + ', ' + eur(c.min) + '–' + eur(c.max) + '">'
+      + '<div class="bar" style="height:' + pct(c.avg) + '%"></div>'
+      + '<div class="rng" style="bottom:' + pct(c.min) + '%;height:' + (pct(c.max) - pct(c.min)).toFixed(2) + '%"></div></div>';
+  }).join("") + '<div class="yref" style="--c:var(--ink);bottom:' + pct(mean) + '%"><span class="num" style="left:0">30-day avg ' + eur(mean) + '</span></div>';
+  const short = l => new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short"}).format(new Date(l + "T12:00:00"));
+  $("d30ax").innerHTML = "<span>" + short(cols[0].lab) + "</span><span>" + short(cols[Math.floor(cols.length/2)].lab) + "</span><span>" + (M.length ? "Tomorrow" : "Today") + "</span>";
+}
+
 function renderAll(){
   T = days[ymd(new Date())] || []; M = days[ymd(new Date(Date.now() + 864e5))] || [];
-  renderNow(); renderSummary(); draw(); renderTable(); renderBest(); renderYear();
+  renderNow(); renderSummary(); draw(); renderTable(); renderBest(); render30(); renderYear();
 }
 
 const ro = new ResizeObserver(draw); ro.observe($("fig"));
@@ -352,7 +421,7 @@ Promise.all([
   if (slots.length > 1) step = Math.round((slots[1].d - slots[0].d)/60000) || step;
   for (const x of slots){ const k = x.t.slice(0,10); (days[k] = days[k] || []).push(x); }
   Object.values(days).forEach(classify);
-  if (h && Array.isArray(h.months)) hist = {months: h.months.filter(m => /^\d{4}-\d{2}$/.test(m.m) && isFinite(m.avg) && isFinite(m.p10) && isFinite(m.p90))};
+  if (h && Array.isArray(h.months)) hist = {days: Array.isArray(h.days) ? h.days.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d.d) && isFinite(d.avg) && isFinite(d.min) && isFinite(d.max)) : [], months: h.months.filter(m => /^\d{4}-\d{2}$/.test(m.m) && isFinite(m.avg) && isFinite(m.p10) && isFinite(m.p90))};
   $("subline").textContent = "Tibber dynamic tariff · " + fmtDay(new Date());
   if (j.updated) $("upd").textContent = "Last updated " + new Intl.DateTimeFormat("en-GB",{timeZone:TZ,dateStyle:"medium",timeStyle:"short"}).format(new Date(j.updated)) + ".";
   renderAll();
