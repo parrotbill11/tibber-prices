@@ -9,16 +9,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: plain, useful, a household notice. IDEA: a tariff board by the meter cupboard.
-   PICTURE: the day's price bars, now marked. COLOUR: white/ink, teal cheap, vermilion dear.
-   TYPE: Archivo + Archivo Narrow for figures. LAYOUT: price now, then chart, then best times. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1413);--ink:light-dark(#151a19,#eef2f0);--mute:light-dark(#5d6865,#9aa7a3);--line:light-dark(#e3e8e6,#26302e);--card:light-dark(#f4f7f6,#172020);--cheap:light-dark(#0e8a7a,#35c2ad);--mid:light-dark(#b9c3c0,#4a5754);--dear:light-dark(#e2492b,#ff6a4a);--now:light-dark(#151a19,#ffffff)}
+   PICTURE: today's price bars with tomorrow drawn over them as a line. COLOUR: white/ink, teal today, orange tomorrow, vermilion dear.
+   TYPE: Archivo + Archivo Narrow for figures. LAYOUT: price now, today vs tomorrow, best times, the year. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1413);--ink:light-dark(#151a19,#eef2f0);--mute:light-dark(#5d6865,#9aa7a3);--line:light-dark(#e3e8e6,#26302e);--card:light-dark(#f4f7f6,#172020);--today:light-dark(#0e8a7a,#35c2ad);--tmr:light-dark(#e07a00,#ffab3d);--mid:light-dark(#b9c3c0,#4a5754);--dear:light-dark(#e2492b,#ff6a4a);--now:light-dark(#151a19,#ffffff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(22px,4vw,48px) max(5vw,16px);max-width:1100px;margin:0 auto}
 .num{font-family:"Archivo Narrow",Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-h1,h2{margin:0;line-height:1.1;text-wrap:balance}
-button{font:inherit;color:inherit}
+h1,h2{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:22px;font-weight:800}
+.sub{color:var(--mute);margin:6px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.legend .ln::before{height:3px;vertical-align:3px;border-radius:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -27,12 +30,11 @@ button{font:inherit;color:inherit}
 <style>
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end;border-bottom:1px solid var(--line)}
 .top h1{font-size:clamp(26px,4vw,36px);font-weight:800}
-.sub{color:var(--mute);margin:6px 0 0}
 .now{text-align:right}
 .now .big{font-size:clamp(48px,9vw,84px);font-weight:700;line-height:1;letter-spacing:-.01em}
 .now .unit{font-size:17px;color:var(--mute);margin-left:4px}
 .pill{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:600;font-size:15px;color:#fff;background:var(--mid)}
-.pill.cheap{background:var(--cheap)}.pill.dear{background:var(--dear)}.pill.mid{color:var(--ink)}
+.pill.cheap{background:var(--today)}.pill.dear{background:var(--dear)}.pill.mid{color:var(--ink)}
 @media(max-width:600px){.top{grid-template-columns:1fr}.now{text-align:left}}
 </style>
 <header class="band top">
@@ -44,42 +46,24 @@ button{font:inherit;color:inherit}
 </header>
 
 <style>
-.dayrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
-.tabs{display:flex;gap:6px}
-.tabs button{min-height:44px;padding:0 18px;border:1px solid var(--line);background:var(--bg);border-radius:10px;cursor:pointer;font-weight:600}
-.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.tabs button:disabled{opacity:.45;cursor:not-allowed}
-.tabs button:focus-visible{outline:3px solid var(--cheap);outline-offset:2px}
-.stats{color:var(--mute);font-size:15px}
-.chart{position:relative;height:clamp(200px,34vw,300px);display:grid;align-items:stretch;gap:1px;border-bottom:1px solid var(--line);touch-action:pan-y;cursor:crosshair}
-.slot{position:relative}
-.slot i{position:absolute;left:0;right:0;border-radius:2px 2px 0 0;background:var(--mid)}
-.slot.cheap i{background:var(--cheap)}.slot.dear i{background:var(--dear)}
-.slot.past i{opacity:.35}
-.slot.cur i{background:var(--now)!important;opacity:1}
-.slot.sel{background:var(--card)}
-.zero{position:absolute;left:0;right:0;border-top:1px dashed var(--mute);pointer-events:none}
+.verdict{font-size:clamp(20px,2.6vw,26px);font-weight:700;line-height:1.25;margin:0 0 4px}
+.verdict .t{color:var(--today)}.verdict .m{color:var(--tmr)}
+.stats{color:var(--mute);font-size:15px;margin-bottom:12px;white-space:normal}
+.fig{position:relative;height:clamp(220px,36vw,320px);touch-action:pan-y;cursor:crosshair}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .axis{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:6px}
-.readout{min-height:28px;margin-top:10px;font-size:16px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;margin-top:4px}
-.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
-.empty{padding:40px 0;color:var(--mute)}
+.readout{min-height:52px;margin-top:10px;font-size:16px;background:var(--card);border-radius:10px;padding:10px 14px}
+.readout .d{color:var(--mute)}
 </style>
-<section class="band" aria-label="Prices by time of day">
-  <div class="dayrow">
-    <div class="tabs" role="group" aria-label="Day">
-      <button id="tToday" aria-pressed="true">Today</button>
-      <button id="tTomorrow" aria-pressed="false" disabled>Tomorrow</button>
-    </div>
-    <div class="stats num" id="stats"></div>
-  </div>
-  <div class="chart" id="chart"></div>
-  <div class="axis num" id="axis"></div>
-  <div class="readout" id="readout">Tap or hover a bar to see its price.</div>
+<section class="band" aria-label="Today and tomorrow">
+  <p class="verdict" id="verdict"></p>
+  <div class="stats num" id="stats"></div>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Prices through the day, today as bars and tomorrow as a line"></svg></div>
+  <div class="axis num"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+  <div class="readout" id="readout">Tap or hover the chart to compare a time of day.</div>
   <div class="legend">
-    <span style="--c:var(--cheap)">Cheapest quarter of the day</span>
-    <span style="--c:var(--mid)">Normal</span>
-    <span style="--c:var(--dear)">Most expensive quarter</span>
+    <span style="--c:var(--today)">Today</span>
+    <span class="ln" style="--c:var(--tmr)">Tomorrow</span>
     <span style="--c:var(--now)">Now</span>
   </div>
 </section>
@@ -90,7 +74,7 @@ button{font:inherit;color:inherit}
 .best b{display:block;font-size:15px;color:var(--mute);font-weight:600}
 .best .when{font-size:clamp(22px,3vw,28px);font-weight:700;line-height:1.2;margin:4px 0}
 .best .avg{color:var(--mute);font-size:15px}
-h2{font-size:22px;font-weight:800}
+.best .tag{font-weight:600}.best .tag.t{color:var(--today)}.best .tag.m{color:var(--tmr)}
 @media(max-width:600px){.best{grid-template-columns:1fr}}
 </style>
 <section class="band" aria-labelledby="bestH">
@@ -100,24 +84,68 @@ h2{font-size:22px;font-weight:800}
 </section>
 
 <style>
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 10px}
+.cmp>div{border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.cmp b{display:block;font-size:15px;color:var(--mute);font-weight:600}
+.cmp .x{font-size:clamp(30px,4.4vw,42px);font-weight:700;line-height:1.1;margin:4px 0 2px}
+.cmp .x small{font-size:16px;color:var(--mute);font-weight:500;margin-left:4px}
+.cmp .ctx{font-size:15px;color:var(--mute)}
+.tmrline{margin:0 0 22px;font-size:15px}
+.tmrline b{color:var(--tmr)}
+.yr{position:relative;height:clamp(200px,30vw,260px);display:grid;gap:clamp(4px,1vw,10px);border-bottom:1px solid var(--line);margin-top:30px}
+.mo{position:relative}
+.mo .rng{position:absolute;left:50%;width:2px;margin-left:-1px;background:var(--mute);opacity:.55}
+.mo .bar{position:absolute;left:12%;right:12%;bottom:0;border-radius:3px 3px 0 0;background:var(--mid)}
+.mo.sum .bar{background:var(--today)}
+.mo.cur .bar{background:var(--dear)}
+.mo .v{position:absolute;left:-10px;right:-10px;text-align:center;font-size:12px;color:var(--mute);white-space:nowrap}
+.yref{position:absolute;left:0;right:0;border-top:2px dashed var(--c);pointer-events:none}
+.yref span{position:absolute;top:-22px;font-size:13px;background:var(--bg);padding:0 4px;color:var(--c)}
+.yax{display:grid;gap:clamp(4px,1vw,10px);color:var(--mute);font-size:13px;margin-top:6px;text-align:center;line-height:1.3}
+@media(max-width:600px){.cmp{grid-template-columns:1fr}.mo .v{display:none}}
+</style>
+<section class="band" aria-labelledby="yrH" id="year" hidden>
+  <h2 id="yrH">Compared with the rest of the year</h2>
+  <p class="sub" id="yrSub"></p>
+  <div class="cmp" id="cmp"></div>
+  <p class="tmrline" id="tmrline"></p>
+  <h2 style="font-size:18px">Average price per month</h2>
+  <div class="yr" id="yr"></div>
+  <div class="yax num" id="yax"></div>
+  <div class="legend">
+    <span style="--c:var(--today)">Summer months</span>
+    <span style="--c:var(--mid)">Other months</span>
+    <span style="--c:var(--dear)">This month so far</span>
+    <span style="--c:var(--mute)">Thin line: typical range (middle 80% of hours)</span>
+  </div>
+  <p class="sub" style="font-size:14px;margin-top:12px">Averages of hourly all-in prices from Tibber. Energy tax changes every January, so part of the difference between years is tax, not the market.</p>
+</section>
+
+<style>
 details{border-top:1px solid var(--line);padding-top:14px}
+details+details{margin-top:14px}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
-table{border-collapse:collapse;width:100%;max-width:520px;font-size:15px}
+table{border-collapse:collapse;width:100%;max-width:620px;font-size:15px}
 th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
 th{color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
 footer{color:var(--mute);font-size:14px}
 footer p{margin:6px 0;max-width:70ch}
 </style>
 <section class="band">
   <details>
-    <summary>Hour-by-hour table</summary>
-    <div class="scroll"><table class="num"><thead><tr><th>Hour</th><th>Average</th><th>Lowest</th><th>Highest</th></tr></thead><tbody id="tbl"></tbody></table></div>
+    <summary>Hour-by-hour table: today and tomorrow</summary>
+    <div class="scroll"><table class="num"><thead><tr><th>Hour</th><th>Today</th><th>Tomorrow</th><th>Difference</th></tr></thead><tbody id="tbl"></tbody></table></div>
+  </details>
+  <details id="ydet" hidden>
+    <summary>Month-by-month table</summary>
+    <div class="scroll"><table class="num"><thead><tr><th>Month</th><th>Average</th><th>Typical range</th><th>Lowest</th><th>Highest</th></tr></thead><tbody id="ytbl"></tbody></table></div>
   </details>
 </section>
 <footer class="band">
   <p>All-in prices per kWh as charged by Tibber, including VAT and energy tax. Fixed monthly fees and grid costs are not included.</p>
-  <p>Next day's prices appear after about 14:00. <span id="upd"></span></p>
+  <p>Tomorrow's prices appear after about 14:00. <span id="upd"></span></p>
 </footer>
 
 <script>
@@ -128,8 +156,13 @@ const eur = v => (v < 0 ? "−€" : "€") + Math.abs(v).toFixed(3);
 const fmtTime = d => new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}).format(d);
 const fmtDay = d => new Intl.DateTimeFormat("en-GB",{timeZone:TZ,weekday:"long",day:"numeric",month:"long"}).format(d);
 const ymd = d => new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
+const avgOf = a => a.reduce((p,q) => p+q, 0) / a.length;
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const monName = m => MON[+m.slice(5,7)-1] + " " + m.slice(0,4);
+const times = v => (v >= 9.95 ? v.toFixed(0) : v.toFixed(1)) + "×";
+const minOfDay = x => { const t = fmtTime(x.d); return +t.slice(0,2)*60 + +t.slice(3,5); };
 
-let slots = [], days = {}, step = 15, view = "today", sel = null;
+let slots = [], days = {}, step = 15, hist = null, T = [], M = [], hover = null;
 
 function classify(list){
   const s = list.map(x => x.p).sort((a,b) => a-b);
@@ -148,93 +181,178 @@ function renderNow(){
   const now = new Date(), i = curIndex(now), el = $("now");
   if (i < 0){ el.textContent = ""; return; }
   const s = slots[i], label = {cheap:"Cheap right now",mid:"Normal price",dear:"Expensive right now"}[s.k];
-  const end = new Date(s.d.getTime() + step*60000);
   el.innerHTML = '<div><span class="big num"></span><span class="unit">per kWh</span></div>'
     + '<div style="margin-top:10px"><span class="pill"></span> <span class="num" style="color:var(--mute)"></span></div>';
   el.querySelector(".big").textContent = eur(s.p);
   const pill = el.querySelector(".pill"); pill.textContent = label; pill.classList.add(s.k);
-  el.querySelectorAll(".num")[1].textContent = "until " + fmtTime(end);
+  el.querySelectorAll(".num")[1].textContent = "until " + fmtTime(new Date(s.d.getTime() + step*60000));
 }
 
-function renderChart(){
-  const key = view === "today" ? ymd(new Date()) : ymd(new Date(Date.now()+864e5));
-  const list = days[key] || [], ch = $("chart");
-  $("tToday").setAttribute("aria-pressed", view === "today");
-  $("tTomorrow").setAttribute("aria-pressed", view === "tomorrow");
-  if (!list.length){
-    ch.style.gridTemplateColumns = "1fr";
-    ch.innerHTML = '<div class="empty">No prices for this day yet.</div>';
-    $("axis").textContent = ""; $("stats").textContent = ""; $("tbl").innerHTML = ""; return;
+function renderSummary(){
+  if (!T.length){ $("verdict").textContent = "No prices for today yet."; return; }
+  const ta = avgOf(T.map(x => x.p));
+  let st = "Today avg " + eur(ta) + " · " + eur(Math.min(...T.map(x => x.p))) + "–" + eur(Math.max(...T.map(x => x.p)));
+  if (M.length){
+    const ma = avgOf(M.map(x => x.p)), diff = (ma - ta) / ta * 100;
+    const v = $("verdict");
+    v.innerHTML = Math.abs(diff) < 3
+      ? 'Today and tomorrow cost about the same on average.'
+      : diff < 0
+        ? '<span class="m">Tomorrow</span> is <span class="num"></span> cheaper than today on average.'
+        : '<span class="t">Today</span> is <span class="num"></span> cheaper than tomorrow on average.';
+    const n = v.querySelector(".num"); if (n) n.textContent = Math.abs(diff < 0 ? diff : (ma - ta) / ma * 100).toFixed(0) + "%";
+    st += "  ·  Tomorrow avg " + eur(ma) + " · " + eur(Math.min(...M.map(x => x.p))) + "–" + eur(Math.max(...M.map(x => x.p)));
+  } else {
+    $("verdict").textContent = "Tomorrow's prices are not out yet (usually after 14:00).";
   }
-  const ps = list.map(x => x.p), mx = Math.max(...ps, 0), mn = Math.min(...ps, 0), rng = (mx - mn) || 1;
-  const avg = ps.reduce((a,b) => a+b, 0) / ps.length;
-  $("stats").textContent = fmtDay(list[0].d) + " · avg " + eur(avg) + " · " + eur(Math.min(...ps)) + "–" + eur(Math.max(...ps));
-  const now = new Date(), ci = curIndex(now), cur = ci >= 0 ? slots[ci] : null;
-  ch.style.gridTemplateColumns = "repeat(" + list.length + ",minmax(0,1fr))";
-  ch.innerHTML = list.map((x, j) => {
-    const top = (mx - Math.max(x.p,0)) / rng * 100, h = Math.abs(x.p) / rng * 100;
-    const cls = ["slot", x.k, x === cur ? "cur" : "", (x.d.getTime() + step*60000 <= now.getTime()) ? "past" : "", j === sel ? "sel" : ""].join(" ");
-    return '<div class="' + cls + '" data-j="' + j + '"><i style="top:' + top.toFixed(2) + '%;height:' + Math.max(h,0.6).toFixed(2) + '%"></i></div>';
-  }).join("") + (mn < 0 ? '<div class="zero" style="top:' + (mx/rng*100).toFixed(2) + '%"></div>' : "");
-  const marks = [0,6,12,18].map(hh => String(hh).padStart(2,"0") + ":00");
-  $("axis").innerHTML = marks.map(m => "<span>" + m + "</span>").join("") + "<span>24:00</span>";
-  const byH = {};
-  for (const x of list){ const h = fmtTime(x.d).slice(0,2); (byH[h] = byH[h] || []).push(x.p); }
-  $("tbl").innerHTML = Object.keys(byH).sort().map(h => {
-    const a = byH[h], v = a.reduce((p,q) => p+q, 0)/a.length;
-    return "<tr><td>" + h + ":00</td><td>" + eur(v) + "</td><td>" + eur(Math.min(...a)) + "</td><td>" + eur(Math.max(...a)) + "</td></tr>";
-  }).join("");
-  ch.list = list;
+  $("stats").textContent = st;
+}
+
+function draw(){
+  const svg = $("svg"), W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !H || !T.length){ svg.innerHTML = ""; return; }
+  const all = T.concat(M).map(x => x.p), mx = Math.max(...all, 0) * 1.05, mn = Math.min(...all, 0), rng = (mx - mn) || 1;
+  const y = v => (mx - v) / rng * H, X = m => m / 1440 * W, now = new Date(), ci = curIndex(now), cur = ci >= 0 ? slots[ci] : null;
+  const bw = Math.max(X(step) - (W > 520 ? 1 : 0.5), 0.5);
+  let out = "";
+  const want = W > 520 ? 4 : 3, stp = [0.05,0.1,0.2,0.25,0.5,1].find(s => mx / s <= want + 0.5) || 1;
+  for (let v = stp; v < mx; v += stp){
+    out += '<line x1="0" x2="' + W + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" stroke="var(--line)"/>'
+      + '<text x="0" y="' + (y(v) - 4).toFixed(1) + '" font-size="12" fill="var(--mute)" font-family="Archivo Narrow, Archivo, sans-serif">' + "€" + v.toFixed(2) + '</text>';
+  }
+  for (const x of T){
+    const x0 = X(minOfDay(x)), top = y(Math.max(x.p,0)), h = Math.max(Math.abs(y(x.p) - y(0)), 1);
+    const past = x.d.getTime() + step*60000 <= now.getTime();
+    out += '<rect x="' + x0.toFixed(2) + '" y="' + top.toFixed(2) + '" width="' + bw.toFixed(2) + '" height="' + h.toFixed(2) + '" fill="' + (x === cur ? "var(--now)" : "var(--today)") + '" opacity="' + (x === cur ? 1 : past ? 0.32 : 0.8) + '"/>';
+  }
+  out += '<line x1="0" x2="' + W + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" stroke="var(--mute)"/>';
+  if (M.length){
+    let d = "";
+    M.forEach((x, i) => { const a = X(minOfDay(x)), b = a + X(step), yy = y(x.p).toFixed(1); d += (i ? "L" : "M") + a.toFixed(1) + " " + yy + "L" + b.toFixed(1) + " " + yy; });
+    out += '<path d="' + d + '" fill="none" stroke="var(--bg)" stroke-width="6" stroke-linejoin="round"/><path d="' + d + '" fill="none" stroke="var(--tmr)" stroke-width="2.5" stroke-linejoin="round"/>';
+  }
+  if (hover !== null){
+    const hx = X(hover + step/2);
+    out += '<line x1="' + hx.toFixed(1) + '" x2="' + hx.toFixed(1) + '" y1="0" y2="' + H + '" stroke="var(--ink)" stroke-dasharray="3 3"/>';
+  }
+  svg.innerHTML = out;
 }
 
 function pick(e){
-  const t = e.target.closest(".slot"); if (!t) return;
-  sel = +t.dataset.j; const x = $("chart").list[sel];
-  $("readout").textContent = fmtTime(x.d) + "–" + fmtTime(new Date(x.d.getTime()+step*60000)) + "  ·  " + eur(x.p) + " per kWh";
-  for (const s of $("chart").children) s.classList.toggle("sel", +s.dataset.j === sel);
+  const r = $("fig").getBoundingClientRect();
+  const m = Math.floor(Math.min(Math.max((e.clientX - r.left) / r.width, 0), 0.9999) * 1440 / step) * step;
+  hover = m; draw();
+  const t = T.find(x => minOfDay(x) === m), w = M.find(x => minOfDay(x) === m);
+  const hh = String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+  const el = $("readout");
+  el.innerHTML = '<span class="num"></span><br><span class="d"></span>';
+  el.firstChild.textContent = hh + "  ·  Today " + (t ? eur(t.p) : "–") + "  ·  Tomorrow " + (w ? eur(w.p) : "not known yet");
+  let note = "";
+  if (t && w){ const diff = (w.p - t.p) / t.p * 100; note = Math.abs(diff) < 3 ? "About the same price both days." : diff < 0 ? "Tomorrow is " + Math.abs(diff).toFixed(0) + "% cheaper at this time." : "Today is " + ((w.p - t.p) / w.p * 100).toFixed(0) + "% cheaper at this time."; }
+  el.lastChild.textContent = note;
+}
+
+function renderTable(){
+  const by = (list) => { const o = {}; for (const x of list){ const h = fmtTime(x.d).slice(0,2); (o[h] = o[h] || []).push(x.p); } return o; };
+  const a = by(T), b = by(M), hs = Object.keys(Object.assign({}, a, b)).sort();
+  $("tbl").innerHTML = hs.map(h => {
+    const ta = a[h] ? avgOf(a[h]) : null, ma = b[h] ? avgOf(b[h]) : null;
+    const df = ta !== null && ma !== null ? (ma - ta >= 0 ? "+" : "−") + "€" + Math.abs(ma - ta).toFixed(3) : "";
+    return "<tr><td>" + h + ":00</td><td>" + (ta !== null ? eur(ta) : "–") + "</td><td>" + (ma !== null ? eur(ma) : "–") + "</td><td>" + df + "</td></tr>";
+  }).join("");
 }
 
 function renderBest(){
-  const now = Date.now(), from = slots.filter(x => x.d.getTime() + step*60000 > now);
-  const out = [1,2,3].map(hrs => {
+  const now = Date.now(), from = slots.filter(x => x.d.getTime() + step*60000 > now), today = ymd(new Date());
+  $("best").innerHTML = [1,2,3].map(hrs => {
     const n = hrs*60/step; let best = null;
     for (let i = 0; i + n <= from.length; i++){
       const w = from.slice(i, i+n);
       if (w[n-1].d - w[0].d !== (n-1)*step*60000) continue;
-      const a = w.reduce((p,q) => p+q.p, 0)/n;
+      const a = avgOf(w.map(q => q.p));
       if (!best || a < best.a) best = {a, s:w[0].d, e:new Date(w[n-1].d.getTime()+step*60000)};
     }
-    if (!best) return '<div><b>' + hrs + ' hour' + (hrs>1?"s":"") + '</b><div class="when">Not enough data</div></div>';
-    const sameDay = ymd(best.s) === ymd(new Date());
-    return '<div><b>' + hrs + ' hour' + (hrs>1?"s":"") + '</b><div class="when num">' + fmtTime(best.s) + '–' + fmtTime(best.e)
-      + '</div><div class="avg">' + (sameDay ? "Today" : "Tomorrow") + ' · avg <span class="num">' + eur(best.a) + '</span></div></div>';
-  });
-  $("best").innerHTML = out.join("");
+    const name = hrs + " hour" + (hrs > 1 ? "s" : "");
+    if (!best) return '<div><b>' + name + '</b><div class="when">Not enough data</div></div>';
+    const isT = ymd(best.s) === today;
+    return '<div><b>' + name + '</b><div class="when num">' + fmtTime(best.s) + '–' + fmtTime(best.e)
+      + '</div><div class="avg"><span class="tag ' + (isT ? "t" : "m") + '">' + (isT ? "Today" : "Tomorrow") + '</span> · avg <span class="num">' + eur(best.a) + '</span></div></div>';
+  }).join("");
 }
 
-function renderAll(){ renderNow(); renderChart(); renderBest(); }
+function renderYear(){
+  if (!hist || !T.length) return;
+  const cur = ymd(new Date()).slice(0,7);
+  const months = hist.months.filter(m => m.n >= 24*20 || m.m === cur).slice(-13);
+  if (months.length < 3) return;
+  $("year").hidden = false; $("ydet").hidden = false;
+  const isSummer = m => ["06","07","08"].includes(m.m.slice(5,7)) && m.m !== cur;
+  let summer = months.filter(isSummer), sLabel;
+  if (summer.length){
+    const yr = summer[summer.length-1].m.slice(0,4);
+    summer = summer.filter(m => m.m.startsWith(yr));
+    sLabel = "summer " + yr + " (" + summer.map(m => MON[+m.m.slice(5,7)-1]).join("–") + ")";
+  } else {
+    summer = [months.reduce((a,b) => b.avg < a.avg ? b : a)];
+    sLabel = "the cheapest month, " + monName(summer[0].m);
+  }
+  const sAvg = summer.reduce((a,b) => a + b.avg*b.n, 0) / summer.reduce((a,b) => a + b.n, 0);
+  const sP10 = Math.min(...summer.map(m => m.p10)), sP90 = Math.max(...summer.map(m => m.p90));
+  const ctx = v => v > sP90 ? "Dearer than 9 in 10 summer hours" : v < sP10 ? "Cheaper than 9 in 10 summer hours" : "Within the usual summer range";
+  const st = list => { const p = list.map(x => x.p); return [Math.min(...p), avgOf(p), Math.max(...p)]; };
+  const [tMin, tAvg, tMax] = st(T);
+  $("yrSub").textContent = "Each figure below is today's price divided by the average hour in " + sLabel + ", which was " + eur(sAvg) + " per kWh.";
+  const tile = (name, v) => '<div><b>' + name + ' <span class="num">' + eur(v) + '</span></b><div class="x num">' + (sAvg > 0 ? times(v/sAvg) : "–") + '<small>summer average</small></div><div class="ctx">' + ctx(v) + '</div></div>';
+  $("cmp").innerHTML = tile("Today's cheapest", tMin) + tile("Today's average", tAvg) + tile("Today's highest", tMax);
+  let mAvg = null;
+  if (M.length && sAvg > 0){
+    const [a, b, c] = st(M); mAvg = b;
+    $("tmrline").innerHTML = '<b>Tomorrow:</b> <span></span>';
+    $("tmrline").lastChild.textContent = "cheapest " + times(a/sAvg) + ", average " + times(b/sAvg) + ", highest " + times(c/sAvg) + " the summer average.";
+  } else $("tmrline").textContent = "";
 
-$("tToday").addEventListener("click", () => { view = "today"; sel = null; renderChart(); });
-$("tTomorrow").addEventListener("click", () => { view = "tomorrow"; sel = null; renderChart(); });
-$("chart").addEventListener("pointermove", pick);
-$("chart").addEventListener("click", pick);
+  const top = Math.max(...months.map(m => m.p90), tAvg, mAvg || 0) * 1.12;
+  const cols = "repeat(" + months.length + ",minmax(0,1fr))";
+  const yr = $("yr"); yr.style.gridTemplateColumns = cols; $("yax").style.gridTemplateColumns = cols;
+  const pct = v => (Math.max(v,0) / top * 100).toFixed(2);
+  const ref = (v, c, txt, side) => '<div class="yref" style="--c:' + c + ';bottom:' + pct(v) + '%"><span class="num" style="' + side + ':0">' + txt + ' ' + eur(v) + '</span></div>';
+  yr.innerHTML = months.map(m => {
+    const cls = "mo" + (m.m === cur ? " cur" : isSummer(m) ? " sum" : "");
+    return '<div class="' + cls + '" title="' + monName(m.m) + ': avg ' + eur(m.avg) + '">'
+      + '<div class="bar" style="height:' + pct(m.avg) + '%"></div>'
+      + '<div class="rng" style="bottom:' + pct(m.p10) + '%;height:' + (pct(m.p90) - pct(m.p10)).toFixed(2) + '%"></div>'
+      + '<div class="v" style="bottom:calc(' + pct(m.p90) + '% + 4px)">' + (m.avg*100).toFixed(0) + 'ct</div></div>';
+  }).join("") + ref(tAvg, "var(--ink)", "Today avg", "right") + (mAvg !== null ? ref(mAvg, "var(--tmr)", "Tomorrow avg", "left") : "");
+  $("yax").innerHTML = months.map((m,i) => "<span>" + MON[+m.m.slice(5,7)-1] + (i === 0 || m.m.endsWith("-01") ? "<br>'" + m.m.slice(2,4) : "") + "</span>").join("");
+  $("ytbl").innerHTML = months.slice().reverse().map(m => "<tr><td>" + monName(m.m) + (m.m === cur ? " (so far)" : "") + "</td><td>" + eur(m.avg) + "</td><td>" + eur(m.p10) + "–" + eur(m.p90) + "</td><td>" + eur(m.min) + "</td><td>" + eur(m.max) + "</td></tr>").join("");
+}
 
-fetch("prices.json", {cache:"no-store"}).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
+function renderAll(){
+  T = days[ymd(new Date())] || []; M = days[ymd(new Date(Date.now() + 864e5))] || [];
+  renderNow(); renderSummary(); draw(); renderTable(); renderBest(); renderYear();
+}
+
+const ro = new ResizeObserver(draw); ro.observe($("fig"));
+$("fig").addEventListener("pointermove", pick);
+$("fig").addEventListener("click", pick);
+
+Promise.all([
+  fetch("prices.json", {cache:"no-store"}).then(r => r.ok ? r.json() : Promise.reject(r.status)),
+  fetch("history.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null)
+]).then(([j, h]) => {
   slots = (j.prices || []).map(x => ({p:+x.p, t:String(x.t), d:new Date(x.t)})).filter(x => isFinite(x.p) && !isNaN(x.d));
   if (!slots.length) throw "empty";
   step = j.resolution === "HOURLY" ? 60 : 15;
   if (slots.length > 1) step = Math.round((slots[1].d - slots[0].d)/60000) || step;
   for (const x of slots){ const k = x.t.slice(0,10); (days[k] = days[k] || []).push(x); }
   Object.values(days).forEach(classify);
-  const tm = ymd(new Date(Date.now()+864e5));
-  $("tTomorrow").disabled = !days[tm];
+  if (h && Array.isArray(h.months)) hist = {months: h.months.filter(m => /^\d{4}-\d{2}$/.test(m.m) && isFinite(m.avg) && isFinite(m.p10) && isFinite(m.p90))};
   $("subline").textContent = "Tibber dynamic tariff · " + fmtDay(new Date());
   if (j.updated) $("upd").textContent = "Last updated " + new Intl.DateTimeFormat("en-GB",{timeZone:TZ,dateStyle:"medium",timeStyle:"short"}).format(new Date(j.updated)) + ".";
   renderAll();
   setInterval(renderAll, 60000);
 }).catch(() => {
   $("subline").textContent = "Prices are not available yet. Please check back later.";
-  $("chart").innerHTML = '<div class="empty">No price data loaded.</div>';
 });
 }
 </script>
