@@ -92,7 +92,7 @@ h1,h2{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:22px;font-weight:8
 .cmp .ctx{font-size:15px;color:var(--mute)}
 .tmrline{margin:0 0 22px;font-size:15px}
 .tmrline b{color:var(--tmr)}
-.yr{position:relative;min-width:max(100%,calc(var(--n) * 34px));height:clamp(200px,30vw,260px);display:grid;gap:clamp(4px,1vw,10px);border-bottom:1px solid var(--line);margin-top:30px}
+.yr{position:relative;min-width:max(100%,calc(var(--n) * 24px));height:clamp(200px,30vw,260px);display:grid;gap:clamp(4px,1vw,10px);border-bottom:1px solid var(--line);margin-top:30px}
 .mo{position:relative}
 .mo .rng{position:absolute;left:50%;width:2px;margin-left:-1px;background:var(--mute);opacity:.55}
 .mo .bar{position:absolute;left:12%;right:12%;bottom:0;border-radius:3px 3px 0 0;background:var(--mid)}
@@ -102,8 +102,10 @@ h1,h2{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:22px;font-weight:8
 .mo .v{position:absolute;left:-10px;right:-10px;text-align:center;font-size:12px;color:var(--mute);white-space:nowrap}
 .yref{position:absolute;left:0;right:0;border-top:2px dashed var(--c);pointer-events:none}
 .yref span{position:absolute;top:-22px;font-size:13px;background:var(--bg);padding:0 4px;color:var(--c)}
-.yax{min-width:max(100%,calc(var(--n) * 34px));display:grid;gap:clamp(4px,1vw,10px);color:var(--mute);font-size:13px;margin-top:6px;text-align:center;line-height:1.3}
-@media(max-width:600px){.cmp{grid-template-columns:1fr}.mo .v{display:none}}
+.yax{min-width:max(100%,calc(var(--n) * 24px));display:grid;gap:clamp(4px,1vw,10px);color:var(--mute);font-size:13px;margin-top:6px;text-align:center;line-height:1.3}
+@media(max-width:600px){.cmp{grid-template-columns:1fr}}
+.yr.many .mo .v{font-size:11px}
+@media(max-width:1000px){.yr.many .mo .v{display:none}}
 </style>
 <section class="band" aria-labelledby="yrH" id="year" hidden>
   <h2 id="yrH">Compared with the rest of the year</h2>
@@ -117,7 +119,7 @@ h1,h2{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:22px;font-weight:8
     <span style="--c:var(--today)">Summer months</span>
     <span style="--c:var(--mid)">Other months</span>
     <span style="--c:var(--dear)">This month so far</span>
-    <span style="--c:var(--mid);opacity:.45">Month with only part of its data</span>
+    <span style="--c:color-mix(in srgb,var(--mid) 45%,transparent)">Month with only part of its data</span>
     <span style="--c:var(--mute)">Thin line: typical range (middle 80% of hours)</span>
   </div>
   <p class="sub" style="font-size:14px;margin-top:12px">Averages of hourly all-in prices from Tibber. Energy tax changes every January, so part of the difference between years is tax, not the market.</p>
@@ -316,7 +318,7 @@ function renderYear(){
 
   const top = Math.max(...months.map(m => m.p90), tAvg, mAvg || 0) * 1.12;
   const cols = "repeat(" + months.length + ",minmax(0,1fr))";
-  const yr = $("yr"); $("yrwrap").style.setProperty("--n", months.length); yr.style.gridTemplateColumns = cols; $("yax").style.gridTemplateColumns = cols;
+  const yr = $("yr"); $("yrwrap").style.setProperty("--n", months.length); yr.style.gridTemplateColumns = cols; yr.classList.toggle("many", months.length > 18); $("yax").style.gridTemplateColumns = cols;
   const pct = v => (Math.max(v,0) / top * 100).toFixed(2);
   const ref = (v, c, txt, side) => '<div class="yref" style="--c:' + c + ';bottom:' + pct(v) + '%"><span class="num" style="' + side + ':0">' + txt + ' ' + eur(v) + '</span></div>';
   yr.innerHTML = months.map(m => {
@@ -325,7 +327,8 @@ function renderYear(){
       + '<div class="bar" style="height:' + pct(m.avg) + '%"></div>'
       + '<div class="rng" style="bottom:' + pct(m.p10) + '%;height:' + (pct(m.p90) - pct(m.p10)).toFixed(2) + '%"></div>'
       + '<div class="v" style="bottom:calc(' + pct(m.p90) + '% + 4px)">' + (m.avg*100).toFixed(0) + 'ct</div></div>';
-  }).join("") + ref(tAvg, "var(--ink)", "Today avg", "right") + (mAvg !== null ? ref(mAvg, "var(--tmr)", "Tomorrow avg", "left") : "");
+  }).join("") + ref(tAvg, "var(--ink)", "Today avg", "right") + (mAvg !== null ? ref(mAvg, "var(--tmr)", "Tomorrow avg", "right") : "");
+  const wrap = $("yrwrap"); if (!wrap.dataset.s){ wrap.dataset.s = 1; requestAnimationFrame(() => { wrap.scrollLeft = wrap.scrollWidth; }); }
   $("yax").innerHTML = months.map((m,i) => "<span>" + MON[+m.m.slice(5,7)-1] + (i === 0 || m.m.endsWith("-01") ? "<br>'" + m.m.slice(2,4) : "") + "</span>").join("");
   $("ytbl").innerHTML = months.slice().reverse().map(m => "<tr><td>" + monName(m.m) + (m.m === cur ? " (so far)" : !full(m) ? " (partial)" : "") + "</td><td>" + eur(m.avg) + "</td><td>" + eur(m.p10) + "–" + eur(m.p90) + "</td><td>" + eur(m.min) + "</td><td>" + eur(m.max) + "</td></tr>").join("");
 }
