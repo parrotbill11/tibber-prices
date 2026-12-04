@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electricity prices today</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, useful, a household notice. IDEA: a tariff board by the meter cupboard.
+   PICTURE: the day's price bars, now marked. COLOUR: white/ink, teal cheap, vermilion dear.
+   TYPE: Archivo + Archivo Narrow for figures. LAYOUT: price now, then chart, then best times. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1413);--ink:light-dark(#151a19,#eef2f0);--mute:light-dark(#5d6865,#9aa7a3);--line:light-dark(#e3e8e6,#26302e);--card:light-dark(#f4f7f6,#172020);--cheap:light-dark(#0e8a7a,#35c2ad);--mid:light-dark(#b9c3c0,#4a5754);--dear:light-dark(#e2492b,#ff6a4a);--now:light-dark(#151a19,#ffffff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px);max-width:1100px;margin:0 auto}
+.num{font-family:"Archivo Narrow",Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+h1,h2{margin:0;line-height:1.1;text-wrap:balance}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end;border-bottom:1px solid var(--line)}
+.top h1{font-size:clamp(26px,4vw,36px);font-weight:800}
+.sub{color:var(--mute);margin:6px 0 0}
+.now{text-align:right}
+.now .big{font-size:clamp(48px,9vw,84px);font-weight:700;line-height:1;letter-spacing:-.01em}
+.now .unit{font-size:17px;color:var(--mute);margin-left:4px}
+.pill{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:600;font-size:15px;color:#fff;background:var(--mid)}
+.pill.cheap{background:var(--cheap)}.pill.dear{background:var(--dear)}.pill.mid{color:var(--ink)}
+@media(max-width:600px){.top{grid-template-columns:1fr}.now{text-align:left}}
+</style>
+<header class="band top">
+  <div>
+    <h1>Electricity price at home</h1>
+    <p class="sub" id="subline">Loading prices…</p>
+  </div>
+  <div class="now" id="now" aria-live="polite"></div>
+</header>
+
+<style>
+.dayrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tabs{display:flex;gap:6px}
+.tabs button{min-height:44px;padding:0 18px;border:1px solid var(--line);background:var(--bg);border-radius:10px;cursor:pointer;font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:disabled{opacity:.45;cursor:not-allowed}
+.tabs button:focus-visible{outline:3px solid var(--cheap);outline-offset:2px}
+.stats{color:var(--mute);font-size:15px}
+.chart{position:relative;height:clamp(200px,34vw,300px);display:grid;align-items:stretch;gap:1px;border-bottom:1px solid var(--line);touch-action:pan-y;cursor:crosshair}
+.slot{position:relative}
+.slot i{position:absolute;left:0;right:0;border-radius:2px 2px 0 0;background:var(--mid)}
+.slot.cheap i{background:var(--cheap)}.slot.dear i{background:var(--dear)}
+.slot.past i{opacity:.35}
+.slot.cur i{background:var(--now)!important;opacity:1}
+.slot.sel{background:var(--card)}
+.zero{position:absolute;left:0;right:0;border-top:1px dashed var(--mute);pointer-events:none}
+.axis{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:6px}
+.readout{min-height:28px;margin-top:10px;font-size:16px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;margin-top:4px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.empty{padding:40px 0;color:var(--mute)}
+</style>
+<section class="band" aria-label="Prices by time of day">
+  <div class="dayrow">
+    <div class="tabs" role="group" aria-label="Day">
+      <button id="tToday" aria-pressed="true">Today</button>
+      <button id="tTomorrow" aria-pressed="false" disabled>Tomorrow</button>
+    </div>
+    <div class="stats num" id="stats"></div>
+  </div>
+  <div class="chart" id="chart"></div>
+  <div class="axis num" id="axis"></div>
+  <div class="readout" id="readout">Tap or hover a bar to see its price.</div>
+  <div class="legend">
+    <span style="--c:var(--cheap)">Cheapest quarter of the day</span>
+    <span style="--c:var(--mid)">Normal</span>
+    <span style="--c:var(--dear)">Most expensive quarter</span>
+    <span style="--c:var(--now)">Now</span>
+  </div>
+</section>
+
+<style>
+.best{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.best>div{background:var(--card);border-radius:12px;padding:16px 18px}
+.best b{display:block;font-size:15px;color:var(--mute);font-weight:600}
+.best .when{font-size:clamp(22px,3vw,28px);font-weight:700;line-height:1.2;margin:4px 0}
+.best .avg{color:var(--mute);font-size:15px}
+h2{font-size:22px;font-weight:800}
+@media(max-width:600px){.best{grid-template-columns:1fr}}
+</style>
+<section class="band" aria-labelledby="bestH">
+  <h2 id="bestH">Cheapest time to run something</h2>
+  <p class="sub">From now on, using every price that is known so far. Good for the washing machine, dryer, dishwasher or charging.</p>
+  <div class="best" id="best"></div>
+</section>
+
+<style>
+details{border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+table{border-collapse:collapse;width:100%;max-width:520px;font-size:15px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+footer{color:var(--mute);font-size:14px}
+footer p{margin:6px 0;max-width:70ch}
+</style>
+<section class="band">
+  <details>
+    <summary>Hour-by-hour table</summary>
+    <div class="scroll"><table class="num"><thead><tr><th>Hour</th><th>Average</th><th>Lowest</th><th>Highest</th></tr></thead><tbody id="tbl"></tbody></table></div>
+  </details>
+</section>
+<footer class="band">
+  <p>All-in prices per kWh as charged by Tibber, including VAT and energy tax. Fixed monthly fees and grid costs are not included.</p>
+  <p>Next day's prices appear after about 14:00. <span id="upd"></span></p>
+</footer>
+
+<script>
+{
+const TZ = "Europe/Amsterdam";
+const $ = id => document.getElementById(id);
+const eur = v => (v < 0 ? "−€" : "€") + Math.abs(v).toFixed(3);
+const fmtTime = d => new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}).format(d);
+const fmtDay = d => new Intl.DateTimeFormat("en-GB",{timeZone:TZ,weekday:"long",day:"numeric",month:"long"}).format(d);
+const ymd = d => new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
+
+let slots = [], days = {}, step = 15, view = "today", sel = null;
+
+function classify(list){
+  const s = list.map(x => x.p).sort((a,b) => a-b);
+  const lo = s[Math.floor((s.length-1)*0.25)], hi = s[Math.ceil((s.length-1)*0.75)];
+  for (const x of list) x.k = x.p <= lo ? "cheap" : x.p >= hi ? "dear" : "mid";
+}
+
+function curIndex(now){
+  let i = -1;
+  for (let j = 0; j < slots.length; j++) if (slots[j].d <= now) i = j;
+  if (i >= 0 && now - slots[i].d >= step*60000) return -1;
+  return i;
+}
+
+function renderNow(){
+  const now = new Date(), i = curIndex(now), el = $("now");
+  if (i < 0){ el.textContent = ""; return; }
+  const s = slots[i], label = {cheap:"Cheap right now",mid:"Normal price",dear:"Expensive right now"}[s.k];
+  const end = new Date(s.d.getTime() + step*60000);
+  el.innerHTML = '<div><span class="big num"></span><span class="unit">per kWh</span></div>'
+    + '<div style="margin-top:10px"><span class="pill"></span> <span class="num" style="color:var(--mute)"></span></div>';
+  el.querySelector(".big").textContent = eur(s.p);
+  const pill = el.querySelector(".pill"); pill.textContent = label; pill.classList.add(s.k);
+  el.querySelectorAll(".num")[1].textContent = "until " + fmtTime(end);
+}
+
+function renderChart(){
+  const key = view === "today" ? ymd(new Date()) : ymd(new Date(Date.now()+864e5));
+  const list = days[key] || [], ch = $("chart");
+  $("tToday").setAttribute("aria-pressed", view === "today");
+  $("tTomorrow").setAttribute("aria-pressed", view === "tomorrow");
+  if (!list.length){
+    ch.style.gridTemplateColumns = "1fr";
+    ch.innerHTML = '<div class="empty">No prices for this day yet.</div>';
+    $("axis").textContent = ""; $("stats").textContent = ""; $("tbl").innerHTML = ""; return;
+  }
+  const ps = list.map(x => x.p), mx = Math.max(...ps, 0), mn = Math.min(...ps, 0), rng = (mx - mn) || 1;
+  const avg = ps.reduce((a,b) => a+b, 0) / ps.length;
+  $("stats").textContent = fmtDay(list[0].d) + " · avg " + eur(avg) + " · " + eur(Math.min(...ps)) + "–" + eur(Math.max(...ps));
+  const now = new Date(), ci = curIndex(now), cur = ci >= 0 ? slots[ci] : null;
+  ch.style.gridTemplateColumns = "repeat(" + list.length + ",minmax(0,1fr))";
+  ch.innerHTML = list.map((x, j) => {
+    const top = (mx - Math.max(x.p,0)) / rng * 100, h = Math.abs(x.p) / rng * 100;
+    const cls = ["slot", x.k, x === cur ? "cur" : "", (x.d.getTime() + step*60000 <= now.getTime()) ? "past" : "", j === sel ? "sel" : ""].join(" ");
+    return '<div class="' + cls + '" data-j="' + j + '"><i style="top:' + top.toFixed(2) + '%;height:' + Math.max(h,0.6).toFixed(2) + '%"></i></div>';
+  }).join("") + (mn < 0 ? '<div class="zero" style="top:' + (mx/rng*100).toFixed(2) + '%"></div>' : "");
+  const marks = [0,6,12,18].map(hh => String(hh).padStart(2,"0") + ":00");
+  $("axis").innerHTML = marks.map(m => "<span>" + m + "</span>").join("") + "<span>24:00</span>";
+  const byH = {};
+  for (const x of list){ const h = fmtTime(x.d).slice(0,2); (byH[h] = byH[h] || []).push(x.p); }
+  $("tbl").innerHTML = Object.keys(byH).sort().map(h => {
+    const a = byH[h], v = a.reduce((p,q) => p+q, 0)/a.length;
+    return "<tr><td>" + h + ":00</td><td>" + eur(v) + "</td><td>" + eur(Math.min(...a)) + "</td><td>" + eur(Math.max(...a)) + "</td></tr>";
+  }).join("");
+  ch.list = list;
+}
+
+function pick(e){
+  const t = e.target.closest(".slot"); if (!t) return;
+  sel = +t.dataset.j; const x = $("chart").list[sel];
+  $("readout").textContent = fmtTime(x.d) + "–" + fmtTime(new Date(x.d.getTime()+step*60000)) + "  ·  " + eur(x.p) + " per kWh";
+  for (const s of $("chart").children) s.classList.toggle("sel", +s.dataset.j === sel);
+}
+
+function renderBest(){
+  const now = Date.now(), from = slots.filter(x => x.d.getTime() + step*60000 > now);
+  const out = [1,2,3].map(hrs => {
+    const n = hrs*60/step; let best = null;
+    for (let i = 0; i + n <= from.length; i++){
+      const w = from.slice(i, i+n);
+      if (w[n-1].d - w[0].d !== (n-1)*step*60000) continue;
+      const a = w.reduce((p,q) => p+q.p, 0)/n;
+      if (!best || a < best.a) best = {a, s:w[0].d, e:new Date(w[n-1].d.getTime()+step*60000)};
+    }
+    if (!best) return '<div><b>' + hrs + ' hour' + (hrs>1?"s":"") + '</b><div class="when">Not enough data</div></div>';
+    const sameDay = ymd(best.s) === ymd(new Date());
+    return '<div><b>' + hrs + ' hour' + (hrs>1?"s":"") + '</b><div class="when num">' + fmtTime(best.s) + '–' + fmtTime(best.e)
+      + '</div><div class="avg">' + (sameDay ? "Today" : "Tomorrow") + ' · avg <span class="num">' + eur(best.a) + '</span></div></div>';
+  });
+  $("best").innerHTML = out.join("");
+}
+
+function renderAll(){ renderNow(); renderChart(); renderBest(); }
+
+$("tToday").addEventListener("click", () => { view = "today"; sel = null; renderChart(); });
+$("tTomorrow").addEventListener("click", () => { view = "tomorrow"; sel = null; renderChart(); });
+$("chart").addEventListener("pointermove", pick);
+$("chart").addEventListener("click", pick);
+
+fetch("prices.json", {cache:"no-store"}).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
+  slots = (j.prices || []).map(x => ({p:+x.p, t:String(x.t), d:new Date(x.t)})).filter(x => isFinite(x.p) && !isNaN(x.d));
+  if (!slots.length) throw "empty";
+  step = j.resolution === "HOURLY" ? 60 : 15;
+  if (slots.length > 1) step = Math.round((slots[1].d - slots[0].d)/60000) || step;
+  for (const x of slots){ const k = x.t.slice(0,10); (days[k] = days[k] || []).push(x); }
+  Object.values(days).forEach(classify);
+  const tm = ymd(new Date(Date.now()+864e5));
+  $("tTomorrow").disabled = !days[tm];
+  $("subline").textContent = "Tibber dynamic tariff · " + fmtDay(new Date());
+  if (j.updated) $("upd").textContent = "Last updated " + new Intl.DateTimeFormat("en-GB",{timeZone:TZ,dateStyle:"medium",timeStyle:"short"}).format(new Date(j.updated)) + ".";
+  renderAll();
+  setInterval(renderAll, 60000);
+}).catch(() => {
+  $("subline").textContent = "Prices are not available yet. Please check back later.";
+  $("chart").innerHTML = '<div class="empty">No price data loaded.</div>';
+});
+}
+</script>
+</body>
+</html>
