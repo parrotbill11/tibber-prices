@@ -120,7 +120,7 @@ def ams_today():
     return (datetime.now(timezone.utc) + timedelta(hours=1)).strftime("%Y-%m-%d")
 
 
-def update_history(token, days=400, page=744):
+def update_history(token, days=1100, page=744):
     """Keep monthly statistics of hourly prices in site/history.json.
 
     Months already stored are kept, so the history grows even if Tibber
